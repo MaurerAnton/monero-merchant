@@ -37,7 +37,7 @@ services:
       DB_NAME: moneromerchant
       DB_PORT: "5432"
       MONEROPAY_BASE_URL: http://moneropay:5000
-      MONEROPAY_CALLBACK_URL: http://monero-merchant_backend_1:8080/callback/
+      MONEROPAY_CALLBACK_URL: http://backend:8080/callback/
       MONERO_DAEMON_RPC_HOSTNAME: ${APP_MONERO_MERCHANT_MONERO_DAEMON_RPC_HOSTNAME:-xmr-node.cakewallet.com}
       MONERO_DAEMON_RPC_PORT: ${APP_MONERO_MERCHANT_MONERO_DAEMON_RPC_PORT:-18081}
       MONERO_DAEMON_RPC_ENDPOINT: http://${APP_MONERO_MERCHANT_MONERO_DAEMON_RPC_HOSTNAME:-xmr-node.cakewallet.com}:${APP_MONERO_MERCHANT_MONERO_DAEMON_RPC_PORT:-18081}/json_rpc
