@@ -2,6 +2,9 @@ package server
 
 import (
 	"context"
+	"net/http"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -72,7 +75,7 @@ func NewRouter(ctx context.Context, cfg *config.Config, db *gorm.DB, rpcClient *
 	callbackHandler := callback.NewCallbackHandler(callbackService)
 	miscHandler := misc.NewMiscHandler(miscService)
 
-	// Public routes
+	// Public API routes
 	r.Group(func(r chi.Router) {
 		// Auth routes
 		r.Post("/auth/login-admin", authHandler.LoginAdmin)
@@ -124,5 +127,52 @@ func NewRouter(ctx context.Context, cfg *config.Config, db *gorm.DB, rpcClient *
 		r.HandleFunc("/pos/ws/transaction", posHandler.TransactionWS)
 	})
 
+	// Static web UI — serve via NotFound for paths not caught by API routes
+	webDir := filepath.Join(findWebDir(), "web")
+	fileServer := http.FileServer(http.Dir(webDir))
+	r.NotFound(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.Method != http.MethodGet && req.Method != http.MethodHead {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusNotFound)
+			w.Write([]byte(`{"error":"not found"}`))
+			return
+		}
+		path := req.URL.Path
+		fullPath := filepath.Join(webDir, filepath.Clean(path))
+		if _, err := os.Stat(fullPath); err == nil && filepath.Clean(path) == path {
+			fileServer.ServeHTTP(w, req)
+			return
+		}
+		http.ServeFile(w, req, filepath.Join(webDir, "index.html"))
+	}))
+
 	return r
+}
+
+func findWebDir() string {
+	if d := os.Getenv("WEB_DIR"); d != "" {
+		return d
+	}
+	candidates := []string{
+		".",
+		"/app",
+		os.Getenv("APP_DATA_DIR"),
+	}
+	for _, c := range candidates {
+		if c == "" {
+			continue
+		}
+		p := filepath.Join(c, "web")
+		if fi, err := os.Stat(p); err == nil && fi.IsDir() {
+			return c
+		}
+	}
+	exe, err := os.Executable()
+	if err == nil {
+		d := filepath.Dir(exe)
+		if fi, err := os.Stat(filepath.Join(d, "web")); err == nil && fi.IsDir() {
+			return d
+		}
+	}
+	return "."
 }

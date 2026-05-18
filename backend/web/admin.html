@@ -3,280 +3,598 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>XMRpos Admin API Test Console</title>
+  <title>Admin Dashboard — Monero Merchant</title>
   <style>
     *,*::before,*::after{box-sizing:border-box}
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:24px;max-width:1100px;background:#282A36;color:#F8F8F2}
-    h1,h2{margin:0 0 8px;color:#F8F8F2}
-    .wrap{display:grid;gap:16px}
-    .card{background:#303347;border:1px solid #44475A;border-radius:10px;padding:18px;box-shadow:0 6px 14px rgba(0,0,0,0.25)}
-    .card > * + *{margin-top:16px}
-    label{display:block;margin:0 0 6px;color:#F8F8F2;font-weight:500}
-    input,textarea,button,select{width:100%;padding:10px 12px;font-size:14px;border:1px solid #6272A4;border-radius:6px;background:#44475A;color:#F8F8F2}
-    input:focus,textarea:focus,select:focus{outline:2px solid #8BE9FD;outline-offset:1px}
-    button{background:#6272A4;border:1px solid #6272A4;font-weight:600;cursor:pointer;transition:background 0.2s,border-color 0.2s}
-    button:hover{background:#6f7bc7;border-color:#6f7bc7}
-    textarea{min-height:96px;font-family:ui-monospace,Consolas,monospace}
-    pre{overflow:auto;white-space:pre-wrap;word-wrap:anywhere;background:#21222C;border:1px solid #44475A;padding:12px;border-radius:8px;color:#F8F8F2}
-    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    .grid2 > div{display:flex;flex-direction:column;gap:6px}
-    .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}
-    .muted{color:#6272A4}
-    .err{color:#FF5555}
-    code{background:#44475A;color:#F8F8F2;border-radius:4px;padding:0 4px}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#12131C;color:#E0E0E0;min-height:100vh}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:#1A1B2F;border-bottom:1px solid #2A2B4A}
+    .topbar .logo{display:flex;align-items:center;gap:12px}
+    .topbar .logo h1{font-size:20px;font-weight:700;margin:0;color:#FF6B35}
+    .topbar .logo span{color:#A0A0C0;font-size:13px}
+    .container{max-width:1200px;margin:0 auto;padding:24px}
+    .tabs{display:flex;gap:4px;margin-bottom:20px;background:#1A1B2F;border-radius:10px;padding:4px}
+    .tab{padding:8px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:#A0A0C0}
+    .tab:hover{color:#E0E0E0;background:#22223A}
+    .tab.active{background:#FF6B35;color:#fff}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px}
+    .card{background:#1A1B2F;border:1px solid #2A2B4A;border-radius:12px;padding:20px}
+    .card h2{font-size:16px;font-weight:600;margin:0 0 16px;color:#F8F8F8}
+    label{display:block;margin:0 0 6px;font-size:13px;color:#A0A0C0;font-weight:500}
+    input,select,textarea{width:100%;padding:10px 12px;font-size:14px;border:1px solid #2A2B4A;border-radius:8px;background:#12131C;color:#E0E0E0;transition:border-color 0.2s}
+    input:focus,textarea:focus,select:focus{outline:none;border-color:#FF6B35}
+    input::placeholder{color:#555}
+    button{padding:10px 20px;font-size:14px;font-weight:600;border:none;border-radius:8px;cursor:pointer;transition:background 0.15s,opacity 0.15s}
+    button:disabled{opacity:0.5;cursor:not-allowed}
+    .btn-primary{background:#FF6B35;color:#fff;width:100%}
+    .btn-primary:hover:not(:disabled){background:#E55A2B}
+    .btn-secondary{background:#2A2B4A;color:#E0E0E0}
+    .btn-secondary:hover:not(:disabled){background:#3A3B5A}
+    .btn-danger{background:#E74C3C;color:#fff}
+    .btn-danger:hover:not(:disabled){background:#C0392B}
+    .btn-small{padding:6px 12px;font-size:12px}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .form-row > div{display:flex;flex-direction:column;gap:4px}
+    .mt-8{margin-top:8px}
+    .mt-12{margin-top:12px}
+    .mt-16{margin-top:16px}
+    pre{overflow:auto;white-space:pre-wrap;word-break:break-all;background:#12131C;border:1px solid #2A2B4A;padding:12px;border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#8BE9FD;max-height:300px}
+    .muted{color:#666}
+    .err{color:#E74C3C}
+    .ok{color:#2ECC71}
+    .warn{color:#F1C40F}
+    code{background:#22223A;color:#8BE9FD;border-radius:4px;padding:2px 6px;font-size:12px}
+    .status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px}
+    .status-dot.green{background:#2ECC71}
+    .status-dot.red{background:#E74C3C}
+    .status-dot.yellow{background:#F1C40F}
+    .credential-row{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid #22223A}
+    .credential-row:last-child{border-bottom:none}
+    .cred-label{font-size:12px;color:#A0A0C0;font-weight:600;margin-bottom:4px}
+    .cred-value{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#8BE9FD;word-break:break-all}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{text-align:left;padding:10px 12px;border-bottom:2px solid #2A2B4A;color:#A0A0C0;font-weight:600;font-size:12px}
+    td{padding:10px 12px;border-bottom:1px solid #1E1E35;font-size:13px}
+    tr:hover td{background:#1A1A30}
+    .badge{padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600}
+    .badge.active{background:rgba(46,204,113,0.15);color:#2ECC71}
+    .badge.inactive{background:rgba(231,76,60,0.15);color:#E74C3C}
+    .page{display:none}
+    .page.active{display:block}
+    .dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+    .stat-card{background:#1A1B2F;border:1px solid #2A2B4A;border-radius:12px;padding:16px;text-align:center}
+    .stat-value{font-size:28px;font-weight:700;color:#FF6B35}
+    .stat-label{font-size:12px;color:#A0A0C0;margin-top:4px}
+    .search-input{margin-bottom:12px}
+    .back-link{color:#A0A0C0;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;margin-bottom:16px}
+    .back-link:hover{color:#FF6B35}
+    .actions-row{display:flex;gap:8px;flex-wrap:wrap}
+    .copy-icon{cursor:pointer;opacity:0.6;transition:opacity 0.15s;margin-left:8px}
+    .copy-icon:hover{opacity:1}
+    .large-card{grid-column:1/-1}
   </style>
 </head>
 <body>
-<h1>XMRpos Admin API Test Console</h1>
-<p class="muted">All requests are proxied to <code>xmr1.twed.org:8080</code>.</p>
-
-<div class="wrap">
-
-  <!-- Admin login -->
-  <div class="card">
-    <h2>Admin Login</h2>
-    <div class="grid2">
+  <div class="topbar">
+    <div class="logo">
+      <div style="width:36px;height:36px;background:#FF6B35;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px">MM</div>
       <div>
-        <label>Username</label>
-        <input id="a-name" placeholder="admin" />
-      </div>
-      <div>
-        <label>Password</label>
-        <input id="a-pass" type="password" placeholder="password" />
+        <h1>Admin Dashboard</h1>
+        <span>Monero Merchant</span>
       </div>
     </div>
-    <div class="actions">
-      <button id="btn-a-login">Login</button>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span style="font-size:13px;color:#A0A0C0" id="login-status">Not logged in</span>
+      <a href="/" class="btn btn-secondary btn-small" style="text-decoration:none">Home</a>
+      <button class="btn btn-secondary btn-small" onclick="clearAuth()">Logout</button>
     </div>
-    <pre id="out-a-auth"></pre>
   </div>
 
-  <!-- Tokens -->
-  <div class="card">
-    <h2>Stored Admin Tokens</h2>
-    <pre id="out-a-tokens" class="muted">No admin tokens yet.</pre>
-  </div>
-
-  <!-- Balance -->
-  <div class="card">
-    <h2>Wallet Balance</h2>
-    <button id="btn-a-balance">Fetch Balance</button>
-    <pre id="out-a-balance" class="muted"></pre>
-  </div>
-
-  <!-- Vendors -->
-  <div class="card">
-    <h2>List Vendors</h2>
-    <button id="btn-a-vendors">Fetch Vendors</button>
-    <pre id="out-a-vendors" class="muted"></pre>
-  </div>
-
-  <!-- Create invite -->
-  <div class="card">
-    <h2>Create Invite</h2>
-    <div class="grid2">
-      <div>
-        <label>Valid Until (Unix seconds)</label>
-        <input id="invite-valid-until" type="number" placeholder="e.g. 1792504734" />
-      </div>
-      <div>
-        <label>Forced Vendor Name (optional)</label>
-        <input id="invite-forced-name" placeholder="vendor name or leave blank" />
+  <div class="container">
+    <!-- Page: Login -->
+    <div class="page active" id="page-login">
+      <div class="grid">
+        <div class="card" style="max-width:440px;margin:40px auto">
+          <h2>Admin Login</h2>
+          <div class="form-row">
+            <div>
+              <label>Username</label>
+              <input id="login-name" placeholder="admin" />
+            </div>
+            <div>
+              <label>Password</label>
+              <input id="login-pass" type="password" placeholder="Password" />
+            </div>
+          </div>
+          <button class="btn-primary mt-12" id="btn-login" onclick="doLogin()">Login</button>
+          <pre id="login-result" class="mt-12 muted">Enter credentials to access the admin dashboard.</pre>
+        </div>
       </div>
     </div>
-    <button id="btn-a-invite">Create Invite</button>
-    <pre id="out-a-invite" class="muted"></pre>
-  </div>
 
-  <!-- Transfer -->
-  <div class="card">
-    <h2>Transfer To Vendor</h2>
-    <label>Vendor ID</label>
-    <input id="transfer-vendor-id" type="number" min="1" placeholder="1" />
-    <div class="actions">
-      <button id="btn-a-transfer">Initiate Transfer</button>
+    <!-- Page: Dashboard -->
+    <div class="page" id="page-dashboard">
+      <a href="/" class="back-link">← Back to Command Center</a>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('overview',this)">Overview</button>
+        <button class="tab" onclick="switchTab('credentials',this)">Credentials & Secrets</button>
+        <button class="tab" onclick="switchTab('vendors',this)">Vendors</button>
+        <button class="tab" onclick="switchTab('invites',this)">Invites</button>
+        <button class="tab" onclick="switchTab('transfers',this)">Transfers</button>
+        <button class="tab" onclick="switchTab('wallet',this)">Wallet</button>
+      </div>
+
+      <!-- Overview Tab -->
+      <div class="tab-content active" id="tab-overview">
+        <div class="dashboard-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="ov-balance">—</div>
+            <div class="stat-label">Wallet Balance (XMR)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="ov-vendors">—</div>
+            <div class="stat-label">Active Vendors</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="ov-node-status">—</div>
+            <div class="stat-label">Node Status</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="ov-moneropay-status">—</div>
+            <div class="stat-label">MoneroPay</div>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <h2>System Status</h2>
+            <div id="system-status">
+              <div class="status-row"><span class="status-label">Backend API</span><span class="status-value on">Online</span></div>
+              <div class="status-row"><span class="status-label">Node RPC</span><span class="status-value off" id="sys-node">Checking...</span></div>
+              <div class="status-row"><span class="status-label">MoneroPay</span><span class="status-value off" id="sys-moneropay">Checking...</span></div>
+              <div class="status-row"><span class="status-label">Wallet RPC</span><span class="status-value off" id="sys-wallet">Checking...</span></div>
+              <div class="status-row"><span class="status-label">DB (Backend)</span><span class="status-value off" id="sys-db">Checking...</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Connection Details</h2>
+            <div id="conn-info">
+              <div class="status-row"><span class="status-label">Origin</span><span class="status-value" id="conn-origin">—</span></div>
+              <div class="status-row"><span class="status-label">Tor Hidden Service</span><span class="status-value" id="conn-tor">Check Umbrel app page</span></div>
+              <div class="status-row"><span class="status-label">API Port</span><span class="status-value">8080</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Credentials Tab -->
+      <div class="tab-content" id="tab-credentials" style="display:none">
+        <div class="card large-card">
+          <h2>API Keys & JWT Tokens</h2>
+          <p class="muted" style="font-size:13px">These credentials are stored server-side. Login as admin to obtain access and refresh tokens.</p>
+          <div class="credential-row" style="align-items:center">
+            <div>
+              <div class="cred-label">Access Token (JWT)</div>
+              <div class="cred-value" id="cred-access">Login to obtain token</div>
+            </div>
+            <button class="btn-secondary btn-small copy-icon" onclick="copyCred('cred-access')">Copy</button>
+          </div>
+          <div class="credential-row" style="align-items:center">
+            <div>
+              <div class="cred-label">Refresh Token</div>
+              <div class="cred-value" id="cred-refresh">Login to obtain token</div>
+            </div>
+            <button class="btn-secondary btn-small copy-icon" onclick="copyCred('cred-refresh')">Copy</button>
+          </div>
+          <div class="credential-row" style="align-items:center">
+            <div>
+              <div class="cred-label">Token Type</div>
+              <div class="cred-value" id="cred-type">Bearer</div>
+            </div>
+          </div>
+          <div class="credential-row" style="align-items:center">
+            <div>
+              <div class="cred-label">MoneroPay Callback URL</div>
+              <div class="cred-value" id="cred-callback">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="card mt-16">
+          <h2>Environment Variables</h2>
+          <p class="muted" style="font-size:13px">Configuration and generated secrets are stored in <code>${APP_DATA_DIR}/.mm-env</code> on Umbrel or <code>.env</code> on VPS.</p>
+          <div class="credential-row" style="align-items:center">
+            <div>
+              <div class="cred-label">Monero Daemon RPC</div>
+              <div class="cred-value" id="env-daemon">—</div>
+            </div>
+          </div>
+          <div class="credential-row" style="align-items:center">
+            <div>
+              <div class="cred-label">Wallet Name</div>
+              <div class="cred-value" id="env-wallet">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="card mt-16">
+          <h2>Update Password</h2>
+          <div class="form-row">
+            <div>
+              <label>New Password</label>
+              <input id="new-password" type="password" placeholder="New password" />
+            </div>
+            <div>
+              <label>Confirm Password</label>
+              <input id="confirm-password" type="password" placeholder="Confirm password" />
+            </div>
+          </div>
+          <button class="btn-primary mt-12" onclick="updatePassword()">Update Password</button>
+          <pre id="password-result" class="mt-12 muted"></pre>
+        </div>
+      </div>
+
+      <!-- Vendors Tab -->
+      <div class="tab-content" id="tab-vendors" style="display:none">
+        <div class="card large-card">
+          <h2>Vendors</h2>
+          <div class="search-input">
+            <input id="vendor-search" placeholder="Search vendors by name..." oninput="filterVendors()" />
+          </div>
+          <div class="table-wrap">
+            <table id="vendor-table">
+              <thead>
+                <tr><th>ID</th><th>Name</th><th>Subaddress</th><th>Balance</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="vendor-tbody">
+                <tr><td colspan="5" class="muted">Loading vendors...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <button class="btn-secondary mt-12" onclick="loadVendors()">Refresh</button>
+        </div>
+      </div>
+
+      <!-- Invites Tab -->
+      <div class="tab-content" id="tab-invites" style="display:none">
+        <div class="card" style="max-width:500px">
+          <h2>Create Vendor Invite</h2>
+          <div class="form-row">
+            <div>
+              <label>Valid Until (Unix seconds)</label>
+              <input id="invite-valid-until" type="number" placeholder="Unix timestamp" />
+            </div>
+            <div>
+              <label>Forced Vendor Name (optional)</label>
+              <input id="invite-forced-name" placeholder="Vendor name" />
+            </div>
+          </div>
+          <button class="btn-primary mt-12" onclick="createInvite()">Create Invite Code</button>
+          <pre id="invite-result" class="mt-12 muted">No invite created yet.</pre>
+        </div>
+      </div>
+
+      <!-- Transfers Tab -->
+      <div class="tab-content" id="tab-transfers" style="display:none">
+        <div class="card" style="max-width:500px">
+          <h2>Transfer to Vendor</h2>
+          <label>Vendor ID</label>
+          <input id="transfer-vendor-id" type="number" min="1" placeholder="1" />
+          <button class="btn-primary mt-12" onclick="transferToVendor()">Initiate Transfer</button>
+          <pre id="transfer-result" class="mt-12 muted">No transfers initiated yet.</pre>
+        </div>
+        <div class="card mt-16" style="max-width:500px">
+          <h2>Delete Vendor</h2>
+          <p class="muted" style="font-size:13px;margin:0 0 12px">This will permanently delete a vendor and all associated data.</p>
+          <label>Vendor ID</label>
+          <input id="delete-vendor-id" type="number" min="1" placeholder="1" />
+          <button class="btn-danger mt-12" onclick="deleteVendor()">Delete Vendor</button>
+          <pre id="delete-result" class="mt-12 muted"></pre>
+        </div>
+      </div>
+
+      <!-- Wallet Tab -->
+      <div class="tab-content" id="tab-wallet" style="display:none">
+        <div class="card" style="max-width:500px">
+          <h2>Wallet Balance</h2>
+          <div class="stat-card" style="margin-bottom:16px">
+            <div class="stat-value" id="wallet-balance">—</div>
+            <div class="stat-label">Total Balance (XMR)</div>
+          </div>
+          <button class="btn-secondary" onclick="loadWalletBalance()">Refresh Balance</button>
+          <pre id="wallet-result" class="mt-12 muted"></pre>
+        </div>
+      </div>
     </div>
-    <pre id="out-a-transfer" class="muted"></pre>
   </div>
 
-</div>
+  <style>
+    .status-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #22223A}
+    .status-row:last-child{border-bottom:none}
+    .status-label{font-size:13px;color:#A0A0C0}
+    .status-value{font-size:13px;font-weight:600}
+    .status-value.on{color:#2ECC71}
+    .status-value.off{color:#E74C3C}
+    .tab-content{display:none}
+    .tab-content.active{display:block}
+  </style>
 
-<script>
-const $ = (id)=>document.getElementById(id);
-const pretty = (v)=> typeof v === "string" ? v : JSON.stringify(v, null, 2);
-const showError = (id, err)=>{
-  $(id).textContent = err?.message || String(err);
-  $(id).classList.remove("muted");
-  $(id).classList.add("err");
-};
+  <script>
+    const $ = (id) => document.getElementById(id);
 
-let admin = { access:null, refresh:null, tokenType:"Bearer" };
+    let admin = { access: null, refresh: null, tokenType: 'Bearer' };
+    let allVendors = [];
 
-const tokensOut = $("out-a-tokens");
-const updateTokensDisplay = ()=>{
-  if (!admin.access && !admin.refresh) {
-    tokensOut.textContent = "No admin tokens yet.";
-    tokensOut.classList.add("muted");
-    return;
-  }
-  tokensOut.textContent = pretty({
-    token_type: admin.tokenType,
-    access_token: admin.access,
-    refresh_token: admin.refresh
-  });
-  tokensOut.classList.remove("muted", "err");
-};
-
-const authHeaders = ()=>{
-  if (!admin.access) return {};
-  return { Authorization: `${admin.tokenType} ${admin.access}` };
-};
-
-$("btn-a-login").onclick = async ()=>{
-  const body = {
-    name: $("a-name").value.trim(),
-    password: $("a-pass").value.trim()
-  };
-  const outId = "out-a-auth";
-  $(outId).classList.remove("err");
-  try {
-    const r = await fetch("/auth/login-admin", {
-      method:"POST",
-      headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify(body)
-    });
-    const data = await r.json().catch(()=> ({}));
-    admin.access = data.access_token || null;
-    admin.refresh = data.refresh_token || null;
-    admin.tokenType = data.token_type ? String(data.token_type) : admin.tokenType;
-    $(outId).textContent = `Status ${r.status}\n${pretty(data)}`;
-    updateTokensDisplay();
-  } catch (err) {
-    showError(outId, err);
-  }
-};
-
-$("btn-a-balance").onclick = async ()=>{
-  const outId = "out-a-balance";
-  $(outId).classList.remove("err");
-  if (!admin.access) {
-    $(outId).textContent = "Admin access token not set. Login first.";
-    $(outId).classList.remove("muted");
-    $(outId).classList.add("err");
-    return;
-  }
-  try {
-    const r = await fetch("/admin/balance", { headers: authHeaders() });
-    const data = await r.json().catch(()=> ({}));
-    $(outId).textContent = `Status ${r.status}\n${pretty(data)}`;
-    $(outId).classList.remove("muted");
-    if (!r.ok) $(outId).classList.add("err");
-  } catch (err) {
-    showError(outId, err);
-  }
-};
-
-$("btn-a-vendors").onclick = async ()=>{
-  const outId = "out-a-vendors";
-  $(outId).classList.remove("err");
-  if (!admin.access) {
-    $(outId).textContent = "Admin access token not set. Login first.";
-    $(outId).classList.remove("muted");
-    $(outId).classList.add("err");
-    return;
-  }
-  try {
-    const r = await fetch("/admin/vendors", { headers: authHeaders() });
-    const data = await r.json().catch(()=> ({}));
-    $(outId).textContent = `Status ${r.status}\n${pretty(data)}`;
-    $(outId).classList.remove("muted");
-    if (!r.ok) $(outId).classList.add("err");
-  } catch (err) {
-    showError(outId, err);
-  }
-};
-
-$("btn-a-invite").onclick = async ()=>{
-  const outId = "out-a-invite";
-  $(outId).classList.remove("err");
-  if (!admin.access) {
-    $(outId).textContent = "Admin access token not set. Login first.";
-    $(outId).classList.remove("muted");
-    $(outId).classList.add("err");
-    return;
-  }
-  const validUntilRaw = $("invite-valid-until").value.trim();
-  const validUntil = validUntilRaw ? Number(validUntilRaw) : null;
-  if (validUntilRaw && (!Number.isFinite(validUntil) || validUntil <= 0)) {
-    $(outId).textContent = "Provide a valid positive Unix timestamp (seconds).";
-    $(outId).classList.remove("muted");
-    $(outId).classList.add("err");
-    return;
-  }
-  const body = {
-    valid_until: validUntil,
-    forced_name: $("invite-forced-name").value.trim() || null
-  };
-  try {
-    const r = await fetch("/admin/invite", {
-      method:"POST",
-      headers: Object.assign({ "Content-Type":"application/json" }, authHeaders()),
-      body: JSON.stringify(body)
-    });
-    const data = await r.json().catch(()=> ({}));
-    $(outId).textContent = `Status ${r.status}\n${pretty(data)}`;
-    $(outId).classList.remove("muted");
-    if (!r.ok) $(outId).classList.add("err");
-  } catch (err) {
-    showError(outId, err);
-  }
-};
-
-$("btn-a-transfer").onclick = async ()=>{
-  const outId = "out-a-transfer";
-  $(outId).classList.remove("err");
-  if (!admin.access) {
-    $(outId).textContent = "Admin access token not set. Login first.";
-    $(outId).classList.remove("muted");
-    $(outId).classList.add("err");
-    return;
-  }
-  const vendorId = Number($("transfer-vendor-id").value);
-  if (!Number.isInteger(vendorId) || vendorId <= 0) {
-    $(outId).textContent = "Vendor id must be a positive integer.";
-    $(outId).classList.remove("muted");
-    $(outId).classList.add("err");
-    return;
-  }
-  try {
-    const r = await fetch("/admin/transfer-balance", {
-      method:"POST",
-      headers: Object.assign({ "Content-Type":"application/json" }, authHeaders()),
-      body: JSON.stringify({ vendor_id: vendorId })
-    });
-    const ct = r.headers.get("content-type") || "";
-    if (ct.includes("json")) {
-      const data = await r.json().catch(()=> ({}));
-      $(outId).textContent = `Status ${r.status}\n${pretty(data)}`;
-    } else {
-      const bodyText = await r.text().catch(()=> "");
-      $(outId).textContent = `Status ${r.status}\n${bodyText || "(empty response)"}`;
+    function authHeaders() {
+      return admin.access ? { Authorization: admin.tokenType + ' ' + admin.access } : {};
     }
-    $(outId).classList.remove("muted");
-    if (!r.ok) $(outId).classList.add("err");
-  } catch (err) {
-    showError(outId, err);
-  }
-};
 
-const inviteValidInput = $("invite-valid-until");
-if (inviteValidInput && !inviteValidInput.value) {
-  const defaultExpiry = Math.floor(Date.now() / 1000) + 86400;
-  inviteValidInput.value = defaultExpiry;
-}
+    function pretty(v) {
+      return typeof v === 'string' ? v : JSON.stringify(v, null, 2);
+    }
 
-updateTokensDisplay();
+    function showPage(name) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      $('page-' + name).classList.add('active');
+    }
 
-</script>
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => { t.style.display = 'none'; t.classList.remove('active'); });
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      const el = $('tab-' + name);
+      if (el) { el.style.display = 'block'; el.classList.add('active'); }
+      if (btn) btn.classList.add('active');
+
+      if (name === 'overview') loadOverview();
+      if (name === 'credentials') loadCredentials();
+      if (name === 'vendors') loadVendors();
+      if (name === 'wallet') loadWalletBalance();
+    }
+
+    function doLogin() {
+      const name = $('login-name').value.trim() || 'admin';
+      const pass = $('login-pass').value.trim();
+      const result = $('login-result');
+      result.classList.remove('muted', 'err', 'ok');
+
+      fetch('/auth/login-admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, password: pass })
+      })
+      .then(r => r.json().catch(() => ({})))
+      .then(data => {
+        if (data.access_token) {
+          admin.access = data.access_token;
+          admin.refresh = data.refresh_token || null;
+          admin.tokenType = data.token_type || 'Bearer';
+          result.textContent = 'Login successful ✓';
+          result.classList.add('ok');
+          $('login-status').textContent = 'Admin (' + name + ')';
+          showPage('dashboard');
+          switchTab('overview');
+        } else {
+          result.textContent = pretty(data);
+          result.classList.add('err');
+        }
+      })
+      .catch(err => { result.textContent = err.message; result.classList.add('err'); });
+    }
+
+    function clearAuth() {
+      admin = { access: null, refresh: null, tokenType: 'Bearer' };
+      $('login-status').textContent = 'Not logged in';
+      showPage('login');
+    }
+
+    function loadOverview() {
+      fetch('/admin/balance', { headers: authHeaders() })
+        .then(r => r.json().catch(() => ({})))
+        .then(data => {
+          if (data.balance !== undefined) {
+            $('ov-balance').textContent = (data.balance / 1e12).toFixed(6);
+          }
+          $('sys-node').textContent = 'Connected';
+          $('sys-node').className = 'status-value on';
+        })
+        .catch(() => {
+          $('sys-node').textContent = 'Unknown';
+          $('sys-node').className = 'status-value off';
+        });
+
+      loadVendorsCount();
+    }
+
+    function loadVendorsCount() {
+      fetch('/admin/vendors', { headers: authHeaders() })
+        .then(r => r.json().catch(() => ({})))
+        .then(data => {
+          if (Array.isArray(data)) {
+            $('ov-vendors').textContent = data.length;
+            $('ov-node-status').textContent = 'Connected';
+          }
+          if (data.vendors) {
+            $('ov-vendors').textContent = data.vendors.length;
+          }
+        })
+        .catch(() => {});
+    }
+
+    function loadCredentials() {
+      $('cred-access').textContent = admin.access || 'Not logged in';
+      $('cred-refresh').textContent = admin.refresh || 'Not logged in';
+      $('cred-type').textContent = admin.tokenType;
+    }
+
+    function loadVendors() {
+      fetch('/admin/vendors', { headers: authHeaders() })
+        .then(r => r.json().catch(() => ({})))
+        .then(data => {
+          allVendors = Array.isArray(data) ? data : (data.vendors || []);
+          renderVendors(allVendors);
+        })
+        .catch(err => {
+          $('vendor-tbody').innerHTML = '<tr><td colspan="5" class="err">Failed to load: ' + err.message + '</td></tr>';
+        });
+    }
+
+    function renderVendors(vendors) {
+      const tbody = $('vendor-tbody');
+      if (!vendors.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="muted">No vendors found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = vendors.map(v => '<tr>' +
+        '<td>' + (v.id || v.vendor_id || '—') + '</td>' +
+        '<td>' + (v.name || v.vendor_name || '—') + '</td>' +
+        '<td style="font-family:monospace;font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (v.subaddress || v.monero_subaddress || '—') + '</td>' +
+        '<td>' + (v.balance !== undefined ? (v.balance / 1e12).toFixed(6) + ' XMR' : '—') + '</td>' +
+        '<td><button class="btn-secondary btn-small" onclick="quickTransfer(' + (v.id || v.vendor_id) + ')">Transfer</button> <button class="btn-danger btn-small" onclick="quickDelete(' + (v.id || v.vendor_id) + ')">Delete</button></td>' +
+        '</tr>').join('');
+    }
+
+    function filterVendors() {
+      const q = $('vendor-search').value.toLowerCase();
+      renderVendors(allVendors.filter(v =>
+        (v.name || v.vendor_name || '').toLowerCase().includes(q)
+      ));
+    }
+
+    function quickTransfer(vendorId) {
+      switchTab('transfers');
+      $('transfer-vendor-id').value = vendorId;
+    }
+
+    function quickDelete(vendorId) {
+      switchTab('transfers');
+      $('delete-vendor-id').value = vendorId;
+    }
+
+    function createInvite() {
+      const validUntilRaw = $('invite-valid-until').value.trim();
+      const validUntil = validUntilRaw ? Number(validUntilRaw) : Math.floor(Date.now() / 1000) + 86400;
+      const body = {
+        valid_until: validUntil,
+        forced_name: $('invite-forced-name').value.trim() || null
+      };
+      const result = $('invite-result');
+      result.classList.remove('muted', 'err', 'ok');
+
+      fetch('/admin/invite', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+        body: JSON.stringify(body)
+      })
+      .then(r => r.json().catch(() => ({})))
+      .then(data => {
+        result.textContent = pretty(data);
+        result.classList.add(data.invite_code ? 'ok' : 'err');
+      })
+      .catch(err => { result.textContent = err.message; result.classList.add('err'); });
+    }
+
+    function transferToVendor() {
+      const vendorId = parseInt($('transfer-vendor-id').value);
+      if (!vendorId || vendorId <= 0) return;
+      const result = $('transfer-result');
+      result.classList.remove('muted', 'err', 'ok');
+
+      fetch('/admin/transfer-balance', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+        body: JSON.stringify({ vendor_id: vendorId })
+      })
+      .then(r => r.text().then(t => ({ status: r.status, body: t })))
+      .then(data => {
+        try { result.textContent = pretty(JSON.parse(data.body)); } catch(e) { result.textContent = 'Status ' + data.status + '\n' + data.body; }
+        result.classList.add(data.status === 200 ? 'ok' : 'err');
+      })
+      .catch(err => { result.textContent = err.message; result.classList.add('err'); });
+    }
+
+    function deleteVendor() {
+      const vendorId = parseInt($('delete-vendor-id').value);
+      if (!vendorId || vendorId <= 0) return;
+      if (!confirm('Are you sure you want to delete vendor #' + vendorId + '? This cannot be undone.')) return;
+      const result = $('delete-result');
+      result.classList.remove('muted', 'err', 'ok');
+
+      fetch('/admin/delete', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+        body: JSON.stringify({ vendor_id: vendorId })
+      })
+      .then(r => r.text().then(t => ({ status: r.status, body: t })))
+      .then(data => {
+        try { result.textContent = pretty(JSON.parse(data.body)); } catch(e) { result.textContent = 'Status ' + data.status; }
+        result.classList.add(data.status === 200 ? 'ok' : 'err');
+        loadVendorsCount();
+      })
+      .catch(err => { result.textContent = err.message; result.classList.add('err'); });
+    }
+
+    function loadWalletBalance() {
+      const result = $('wallet-result');
+      result.classList.remove('muted', 'err', 'ok');
+
+      fetch('/admin/balance', { headers: authHeaders() })
+        .then(r => r.json().catch(() => ({})))
+        .then(data => {
+          result.textContent = pretty(data);
+          result.classList.add(data.balance !== undefined ? 'ok' : 'err');
+          if (data.balance !== undefined) {
+            $('wallet-balance').textContent = (data.balance / 1e12).toFixed(6);
+          }
+        })
+        .catch(err => { result.textContent = err.message; result.classList.add('err'); });
+    }
+
+    function updatePassword() {
+      const np = $('new-password').value.trim();
+      const cp = $('confirm-password').value.trim();
+      const result = $('password-result');
+      result.classList.remove('muted', 'err', 'ok');
+
+      if (!np || np !== cp) {
+        result.textContent = 'Passwords do not match or are empty.';
+        result.classList.add('err');
+        return;
+      }
+
+      fetch('/auth/update-password', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+        body: JSON.stringify({ new_password: np })
+      })
+      .then(r => r.text().then(t => ({ status: r.status, body: t })))
+      .then(data => {
+        result.textContent = 'Status ' + data.status + ': ' + data.body;
+        result.classList.add(data.status === 200 ? 'ok' : 'err');
+      })
+      .catch(err => { result.textContent = err.message; result.classList.add('err'); });
+    }
+
+    function copyCred(fieldId) {
+      const text = $(fieldId).textContent.trim();
+      if (!text || text.includes('Login to')) return;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('Copied to clipboard');
+      }).catch(() => {
+        prompt('Copy this value:', text);
+      });
+    }
+
+    // Check if already logged in (page refresh)
+    if (admin.access) {
+      showPage('dashboard');
+      switchTab('overview');
+    }
+
+    // Set default invite expiry
+    if ($('invite-valid-until') && !$('invite-valid-until').value) {
+      $('invite-valid-until').value = Math.floor(Date.now() / 1000) + 86400;
+    }
+
+    // Set connection info
+    $('conn-origin').textContent = window.location.origin;
+
+  </script>
 </body>
 </html>

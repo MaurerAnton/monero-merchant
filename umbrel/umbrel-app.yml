@@ -1,0 +1,77 @@
+manifestVersion: 1
+id: monero-merchant
+category: finance
+name: Monero Merchant
+version: "2.0.0"
+tagline: Self-hosted Monero point-of-sale system
+description: >-
+  Monero Merchant is a free and open-source Android point-of-sale (POS)
+  system for accepting Monero (XMR) payments. It provides a self-hosted,
+  trustless, and secure payment solution for vendors and merchants.
+
+  Features:
+  - Trustless: operate your own backend; no reliance on third parties
+  - Unlimited POS clients and vendors, centrally managed
+  - Fast 0-conf transactions (5-10 seconds)
+  - Receipt printing via Bluetooth ESC/POS printers
+  - Built-in admin dashboard for vendor and transaction management
+
+  This app bundles the full Monero Merchant backend stack.
+  After installation, POS clients can connect via umbrel.local, Tor,
+  or Tailscale on port 8080.
+releaseNotes: ""
+developer: MoneroMerchant.com
+website: https://moneromerchant.com
+dependencies: []
+repo: https://github.com/Monero-Merchant/monero-merchant
+support: https://github.com/Monero-Merchant/monero-merchant/issues
+port: 8080
+gallery: []
+path: ""
+defaultUsername: admin
+defaultPassword: ""
+submitter: MoneroMerchant.com
+submission: ""
+user_config:
+  - name: monero_daemon_rpc_hostname
+    description: >-
+      Monero daemon RPC hostname. Use a public remote node (e.g.
+      xmr-node.cakewallet.com) or a local monerod instance. If you run the
+      Monero app on Umbrel, use its hidden service address from the Monero
+      app page.
+    type: text
+    required: true
+    default: xmr-node.cakewallet.com
+  - name: monero_daemon_rpc_port
+    description: Monero daemon RPC port
+    type: number
+    required: true
+    default: 18081
+  - name: admin_name
+    description: Admin username for the dashboard login
+    type: text
+    required: true
+    default: admin
+  - name: admin_password
+    description: >-
+      Admin password for the dashboard login. Leave empty to
+      auto-generate a strong random password on first boot
+      (viewable in the dashboard).
+    type: password
+    required: false
+    default: ""
+  - name: wallet_name
+    description: Name of the Monero wallet file to create
+    type: text
+    required: true
+    default: wallet
+  - name: wallet_auto_refresh_period
+    description: Wallet auto-refresh period in seconds (0 = default)
+    type: number
+    required: false
+    default: 2
+  - name: zero_conf
+    description: Accept zero-confirmation transactions
+    type: boolean
+    required: false
+    default: true

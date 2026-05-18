@@ -199,6 +199,50 @@ Output APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 ---
 
+## Umbrel Installation (One-Click)
+
+Monero Merchant is available as a native umbrelOS app for [Umbrel](https://umbrel.com) home servers.
+
+### Install via Community App Store
+
+1. On your Umbrel dashboard, open the **App Store**
+2. Click **Add Store** (three dots menu)
+3. Enter the Community App Store URL:
+   ```
+   https://github.com/Monero-Merchant/monero-merchant-umbrel-store
+   ```
+4. Find **Monero Merchant** in the store and click **Install**
+5. Configure the app settings:
+   - **Monero Daemon RPC Hostname** — your monerod node or a public remote node
+   - **Admin Password** — leave empty for auto-generated password (shown on first boot log)
+6. Click **Start**
+
+After installation, access the admin dashboard at `http://umbrel.local:8080`.
+
+### Connecting POS Clients
+
+Point your Monero Merchant POS app to the backend URL:
+- **Local Network:** `http://umbrel.local:8080`
+- **Tor:** Use the hidden service address from the app page
+- **Tailscale:** `http://<umbrel-tailscale-ip>:8080`
+
+### Data Persistence
+
+All data (database, wallet, secrets) is stored in the Umbrel app data directory and survives app updates and restarts.
+
+### Manual Umbrel Development
+
+To test the Umbrel app locally:
+
+```bash
+git clone https://github.com/Monero-Merchant/monero-merchant
+cd monero-merchant
+# Copy umbrel directory to your umbrel-dev app store
+cp -r umbrel /path/to/umbrel-apps/monero-merchant
+```
+
+---
+
 > For detailed backend API usage, see [`backend/README.md`](backend/README.md).
 
 ---

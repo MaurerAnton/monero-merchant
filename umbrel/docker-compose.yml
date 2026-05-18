@@ -1,0 +1,148 @@
+services:
+  init:
+    image: alpine:latest
+    restart: "no"
+    entrypoint: ["/bin/sh", "/data/init-secrets.sh"]
+    volumes:
+      - ${APP_DATA_DIR}:/data
+      - ./init-secrets.sh:/data/init-secrets.sh:ro
+    networks:
+      - monero_merchant_internal
+
+  app_proxy:
+    image: nginx:alpine
+    restart: on-failure
+    environment:
+      APP_HOST: monero-merchant_backend_1
+      APP_PORT: 8080
+    depends_on:
+      - backend
+    ports:
+      - ${APP_MONERO_MERCHANT_PORT:-8080}:80
+    networks:
+      - umbrel_main
+      - monero_merchant_internal
+
+  backend:
+    image: ghcr.io/maureranton/monero-merchant-backend:latest
+    restart: on-failure
+    stop_grace_period: 1m
+    entrypoint: ["/app/entrypoint.sh"]
+    environment:
+      PORT: "8080"
+      ADMIN_NAME: ${APP_MONERO_MERCHANT_ADMIN_NAME:-admin}
+      ADMIN_PASSWORD: ${APP_MONERO_MERCHANT_ADMIN_PASSWORD:-}
+      DB_HOST: backend-db
+      DB_USER: moneromerchant
+      DB_NAME: moneromerchant
+      DB_PORT: "5432"
+      MONEROPAY_BASE_URL: http://moneropay:5000
+      MONEROPAY_CALLBACK_URL: http://monero-merchant_backend_1:8080/callback/
+      MONERO_DAEMON_RPC_HOSTNAME: ${APP_MONERO_MERCHANT_MONERO_DAEMON_RPC_HOSTNAME:-xmr-node.cakewallet.com}
+      MONERO_DAEMON_RPC_PORT: ${APP_MONERO_MERCHANT_MONERO_DAEMON_RPC_PORT:-18081}
+      MONERO_DAEMON_RPC_ENDPOINT: http://${APP_MONERO_MERCHANT_MONERO_DAEMON_RPC_HOSTNAME:-xmr-node.cakewallet.com}:${APP_MONERO_MERCHANT_MONERO_DAEMON_RPC_PORT:-18081}/json_rpc
+      MONERO_WALLET_RPC_ENDPOINT: http://monero-wallet-rpc:28081/json_rpc
+      WALLET_NAME: ${APP_MONERO_MERCHANT_WALLET_NAME:-wallet}
+      WALLET_AUTO_REFRESH_PERIOD: ${APP_MONERO_MERCHANT_WALLET_AUTO_REFRESH_PERIOD:-2}
+      APP_DATA_DIR: ${APP_DATA_DIR}
+    volumes:
+      - ${APP_DATA_DIR}:/data
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      backend-db:
+        condition: service_healthy
+      moneropay:
+        condition: service_started
+    networks:
+      - monero_merchant_internal
+
+  backend-db:
+    image: postgres:16-alpine
+    restart: on-failure
+    environment:
+      POSTGRES_USER: moneromerchant
+      POSTGRES_DB: moneromerchant
+      POSTGRES_PASSWORD_FILE: /run/secrets/backend_db_password
+    secrets:
+      - backend_db_password
+    volumes:
+      - ${APP_DATA_DIR}/backend-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moneromerchant -d moneromerchant"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    networks:
+      - monero_merchant_internal
+
+  monero-wallet-rpc:
+    image: ghcr.io/sethforprivacy/simple-monero-wallet-rpc:latest
+    restart: on-failure
+    command: >-
+      --wallet-dir /home/monero/wallet
+      --disable-rpc-login
+      --rpc-bind-port=28081
+      --daemon-host=${APP_MONERO_MERCHANT_MONERO_DAEMON_RPC_HOSTNAME:-xmr-node.cakewallet.com}
+      --daemon-port=${APP_MONERO_MERCHANT_MONERO_DAEMON_RPC_PORT:-18081}
+    volumes:
+      - ${APP_DATA_DIR}/wallet:/home/monero/wallet
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf localhost:28081/json_rpc -d '{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_version\"}'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - monero_merchant_internal
+
+  moneropay-postgresql:
+    image: postgres:17-alpine
+    restart: on-failure
+    environment:
+      POSTGRES_USER: moneropay
+      POSTGRES_DB: moneropay
+      POSTGRES_PASSWORD_FILE: /run/secrets/moneropay_db_password
+    secrets:
+      - moneropay_db_password
+    volumes:
+      - ${APP_DATA_DIR}/moneropay-postgresql:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moneropay"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    networks:
+      - monero_merchant_internal
+
+  moneropay:
+    image: registry.gitlab.com/moneropay/moneropay:v2
+    restart: on-failure
+    env_file:
+      - ${APP_DATA_DIR}/.moneropay-env
+    environment:
+      RPC_ADDRESS: http://monero-wallet-rpc:28081/json_rpc
+      ZERO_CONF: ${APP_MONERO_MERCHANT_ZERO_CONF:-true}
+    depends_on:
+      monero-wallet-rpc:
+        condition: service_healthy
+      moneropay-postgresql:
+        condition: service_healthy
+    networks:
+      - monero_merchant_internal
+
+networks:
+  umbrel_main:
+    external: true
+  monero_merchant_internal:
+
+secrets:
+  backend_db_password:
+    file: ${APP_DATA_DIR}/secrets/backend_db_password
+  moneropay_db_password:
+    file: ${APP_DATA_DIR}/secrets/moneropay_db_password
